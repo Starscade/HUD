@@ -1,0 +1,5 @@
+.*
+!.gitignore
+
+deno.json
+node_modules

@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en" oncontextmenu="return false">
+	<head>
+		<link
+			href="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
+			rel="icon"
+		/>
+		<link
+			href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=aspect_ratio,flashlight_on,notifications"
+			rel="stylesheet"
+		/>
+		<meta charset="UTF-8" />
+		<meta content="Black" name="theme-color" />
+		<meta
+			content="initial-scale=1,maximum-scale=1,viewport-fit=cover,width=device-width"
+			name="viewport"
+		/>
+		<style>
+			@font-face {
+				font-family: 'Alpha';
+				src: url('https://fonts.gstatic.com/s/outfit/v15/QGYvz_MVcBeNP4NJtEtq.woff2');
+			}
+
+			@font-face {
+				font-family: 'Numeric';
+				src: url('https://fonts.gstatic.com/s/majormonodisplay/v18/RWmVoLyb5fEqtsfBX9PDZIGr2tFubRh7DXeR.woff2');
+			}
+
+			:root,
+			body,
+			main {
+				height: 100%;
+			}
+
+			:root {
+				background: Black;
+				color: DarkOrange;
+				font-family: 'Numeric';
+				font-size: 7vmin;
+				font-weight: bold;
+				text-shadow:
+					0 0 6px Orange,
+					0 0 8vmin Tomato;
+				user-select: none;
+				-webkit-tap-highlight-color: transparent;
+			}
+
+			:root:fullscreen header {
+				display: flex;
+				padding: 0.5em;
+			}
+
+			article {
+				align-items: center;
+				background-image: radial-gradient(
+					circle at center,
+					Maroon,
+					transparent
+				);
+				border-bottom: 2px dashed DarkOrange;
+				border-top: 2px dashed DarkOrange;
+				flex: 1;
+				justify-content: center;
+				padding: 1em;
+			}
+
+			body {
+				margin: 0;
+			}
+
+			footer {
+				display: flex;
+				margin-bottom: 1em;
+				padding: 1em;
+			}
+
+			header {
+				display: none;
+			}
+
+			.clickable {
+				cursor: pointer;
+			}
+
+			.clickable:active {
+				color: white;
+				text-shadow: 0 0 10px white;
+			}
+
+			.flex {
+				display: flex;
+				flex-direction: column;
+			}
+
+			.flex-spanner {
+				flex: 1;
+				text-align: center;
+			}
+
+			.glow {
+				box-shadow: inset 0 0 10vmin SaddleBrown;
+			}
+
+			.material-symbols-rounded {
+				font-family: 'Material Symbols Rounded';
+				font-size: 2rem;
+				font-variation-settings:
+					'FILL' 0,
+					'GRAD' 0,
+					'opsz' 24,
+					'wght' 400;
+			}
+
+			#ui-compass {
+				font-family: 'Alpha';
+				font-size: 10vmin;
+				font-weight: bold;
+			}
+
+			#ui-hodometre {
+				font-size: 10vmin;
+				font-weight: bold;
+			}
+
+			#ui-speedometer {
+				font-size: 42vmin;
+				font-weight: normal;
+				margin-bottom: 0.1em;
+			}
+		</style>
+		<title>&#x1F9ED;</title>
+	</head>
+	<body>
+		<main class="flex">
+			<header>
+				<div id="ui-clock">0000</div>
+				<div class="flex-spanner"></div>
+				<div id="ui-battery">000</div>
+			</header>
+			<article class="flex glow">
+				<div id="ui-compass">o</div>
+				<div id="ui-speedometer">000</div>
+				<div id="ui-hodometre">000000</div>
+			</article>
+			<footer>
+				<div id="ui-bell" class="clickable">
+					<span class="material-symbols-rounded">notifications</span>
+				</div>
+				<div id="ui-fullscreen" class="clickable flex-spanner">
+					<span class="material-symbols-rounded">aspect_ratio</span>
+				</div>
+				<div id="ui-torch" class="clickable">
+					<span class="material-symbols-rounded">flashlight_on</span>
+				</div>
+			</footer>
+		</main>
+		<script>
+			class HeadsUpDisplay {
+				Clock(Seconds) {
+					const H = Math.floor(Seconds / 3600)
+					const M = Math.floor((Seconds % 3600) / 60)
+					const S = (Seconds % 60).toFixed(3)
+					return `${this.Pad(H)}:${this.Pad(M)}:${this.Pad(S, 6)}`
+				}
+
+				Speed(Speed) {
+					if (Speed > 999) Speed = 999
+					return this.Pad(Math.floor(Speed), 3)
+				}
+
+				Pad(S, O = 2) {
+					return String(S).padStart(O, '0')
+				}
+
+				Trip(Distance) {
+					return this.Pad(Math.floor(1000 * Distance), 6)
+				}
+			}
+
+			class WayStation {
+				constructor() {
+					this.Acceleration = 0
+					this.Altitude = 0
+					this.Distance = 0
+					this.Elapsed = 0
+					this.GPS = null
+					this.Heading = 0
+					this.Hodometre = 0
+					this.Index = 0
+					this.KML = ''
+					this.Latitude = 0
+					this.Longitude = 0
+					this.OK = 0
+					this.Previous = null
+					this.Speed = 0
+					this.Stopwatch = 0
+					this.Time = 0
+					this.Waypoints = []
+				}
+				get Compass() {
+					let Heading = this.getHeading(this.Waypoints[this.OK])
+					const Cardinals = [
+						'N',
+						'NNE',
+						'NE',
+						'ENE',
+						'E',
+						'ESE',
+						'SE',
+						'SSE',
+						'S',
+						'SSW',
+						'SW',
+						'WSW',
+						'W',
+						'WNW',
+						'NW',
+						'NNW',
+					]
+					const Roses = Cardinals.length
+					const C =
+						Math.round(
+							((Heading %= 360) < 0 ? Heading + 360 : Heading) / (360 / Roses),
+						) % Roses
+					return Cardinals[C]
+				}
+				get Deviation() {
+					let Deviation = Math.abs(this.Previous.Heading - this.Heading)
+					Deviation = Deviation % 360
+					if (Deviation > 180) Deviation = 360 - Deviation
+					return Deviation
+				}
+				get Kilometres() {
+					return this.Distance / 1000
+				}
+				get Kph() {
+					return 3.6 * this.Speed
+				}
+				get Waypoint() {
+					return {
+						Altitude: this.Altitude,
+						Heading: this.Heading,
+						Latitude: this.Latitude,
+						Longitude: this.Longitude,
+						Speed: this.Speed,
+						Time: this.Time,
+					}
+				}
+				getAcceleration() {
+					let A = Math.abs(this.Speed - this.Previous.Speed) / this.Elapsed
+					if (isNaN(A)) A = 0
+					return A
+				}
+				getDistance() {
+					const dLat = this.toRad(this.Previous.Latitude - this.Latitude)
+					const dLong = this.toRad(this.Previous.Longitude - this.Longitude)
+					const radLatA = this.toRad(this.Latitude)
+					const radLatB = this.toRad(this.Previous.Latitude)
+					const a =
+						0.5 -
+						Math.cos(dLat) / 2 +
+						(Math.cos(radLatA) * Math.cos(radLatB) * (1 - Math.cos(dLong))) / 2
+					let M = 12742000 * Math.asin(Math.sqrt(a))
+					return M
+				}
+				getHeading(A = this.Previous, B = this) {
+					const dLong = B.Longitude - A.Longitude
+					const y = Math.sin(dLong) * Math.cos(B.Latitude)
+					const x =
+						Math.cos(A.Latitude) * Math.sin(B.Latitude) -
+						Math.sin(A.Latitude) * Math.cos(B.Latitude) * Math.cos(dLong)
+					let Heading = this.toDeg(Math.atan2(y, x))
+					if (Heading > 359) Heading = 0
+					return (360 + Heading) % 360
+				}
+				getSpeed() {
+					let Ms = this.Distance / this.Elapsed
+					if (isNaN(Ms)) Ms = 0
+					return Ms
+				}
+				pollGPS(Longitude, Latitude, Altitude, onGPS, errGPS) {
+					this.Altitude = Altitude
+					this.Latitude = Latitude
+					this.Longitude = Longitude
+					this.Time = Date.now() / 1000
+					if (this.Waypoints.length === 0) this.Waypoints[0] = this.Waypoint
+					this.Previous = this.Waypoints[this.Waypoints.length - 1]
+					this.Elapsed = this.Time - this.Previous.Time
+					this.Distance = this.getDistance()
+					this.Speed = this.getSpeed()
+					this.Heading = this.getHeading()
+					this.Acceleration = this.getAcceleration()
+					if (this.Deviation >= 45 || this.Acceleration > 3) {
+						errGPS()
+					} else {
+						if (this.Distance > 0.9) {
+							this.Hodometre += this.Kilometres
+							this.Stopwatch += this.Elapsed
+							this.KML += `${this.Longitude.toFixed(5)},${this.Latitude.toFixed(5)} `
+							this.OK = this.Index
+							onGPS()
+						}
+					}
+					this.Waypoints.push(this.Waypoint)
+					this.Index++
+				}
+				toDeg(Radian) {
+					return (Radian * 180) / Math.PI
+				}
+				toRad(Degree) {
+					return (Degree * Math.PI) / 180
+				}
+				watchGPS(onGPS, errGPS) {
+					this.GPS = navigator.geolocation.watchPosition(
+						(GPS) => {
+							this.pollGPS(
+								GPS.coords.longitude,
+								GPS.coords.latitude,
+								GPS.coords.altitude,
+								onGPS,
+								errGPS,
+							)
+						},
+						(err) => console.log(err),
+						{
+							enableHighAccuracy: true,
+							maximumAge: 0,
+							timeout: 2000,
+						},
+					)
+				}
+			}
+
+			const BELL_DECAY = 3
+			const BELL_HZ_MULTIPLIER = 2.5
+			const HUD = new HeadsUpDisplay()
+			const WAY = new WayStation()
+			const UI_BATTERY = document.getElementById('ui-battery')
+			const UI_CLOCK = document.getElementById('ui-clock')
+			const UI_COMPASS = document.getElementById('ui-compass')
+			const UI_HODOMETRE = document.getElementById('ui-hodometre')
+			const UI_SPEEDOMETER = document.getElementById('ui-speedometer')
+			const UI_TORCH = document.getElementById('ui-torch')
+			const UI_BELL = document.getElementById('ui-bell')
+			const UI_FULLSCREEN = document.getElementById('ui-fullscreen')
+
+			const audioCtx = new (window.AudioContext || window.webkitAudioContext)()
+
+			function mainLoop() {
+				UI_COMPASS.textContent = WAY.Compass
+				UI_HODOMETRE.textContent = HUD.Trip(WAY.Hodometre)
+				UI_SPEEDOMETER.textContent = HUD.Speed(WAY.Kph)
+			}
+
+			navigator.getBattery().then((battery) => {
+				const updateBatt = () =>
+					(UI_BATTERY.textContent = HUD.Pad(Math.floor(100 * battery.level), 3))
+				battery.addEventListener('levelchange', updateBatt)
+				updateBatt()
+			})
+
+			setInterval(() => {
+				const T = new Date()
+				UI_CLOCK.textContent = HUD.Pad(T.getHours()) + HUD.Pad(T.getMinutes())
+			}, 1000)
+
+			WAY.watchGPS(mainLoop, () => {})
+
+			async function playBell() {
+				if (audioCtx.state === 'suspended') {
+					await audioCtx.resume()
+				}
+
+				const partials = [
+					{
+						freq: 2500 * BELL_HZ_MULTIPLIER,
+						gain: 0.6,
+						decay: 0.5 * BELL_DECAY,
+					},
+					{
+						freq: 3100 * BELL_HZ_MULTIPLIER,
+						gain: 0.4,
+						decay: 0.4 * BELL_DECAY,
+					},
+					{
+						freq: 4200 * BELL_HZ_MULTIPLIER,
+						gain: 0.3,
+						decay: 0.3 * BELL_DECAY,
+					},
+					{
+						freq: 1200 * BELL_HZ_MULTIPLIER,
+						gain: 0.2,
+						decay: 0.8 * BELL_DECAY,
+					},
+				]
+
+				partials.forEach((p) => {
+					const osc = audioCtx.createOscillator()
+					const gain = audioCtx.createGain()
+
+					osc.type = 'sine'
+					osc.frequency.setValueAtTime(p.freq, audioCtx.currentTime)
+
+					gain.gain.setValueAtTime(0, audioCtx.currentTime)
+					gain.gain.linearRampToValueAtTime(
+						p.gain,
+						audioCtx.currentTime + 0.005,
+					)
+					gain.gain.exponentialRampToValueAtTime(
+						0.0001,
+						audioCtx.currentTime + p.decay,
+					)
+
+					osc.connect(gain)
+					gain.connect(audioCtx.destination)
+
+					osc.start()
+					osc.stop(audioCtx.currentTime + p.decay)
+				})
+			}
+
+			UI_BELL.addEventListener('pointerdown', playBell)
+
+			async function toggleFullscreen() {
+				if (!document.fullscreenElement) {
+					await document.documentElement.requestFullscreen()
+				} else {
+					await document.exitFullscreen()
+				}
+			}
+
+			UI_FULLSCREEN.addEventListener('pointerdown', toggleFullscreen)
+
+			let torchEnabled = false
+			let torchTrack = null
+
+			async function toggleTorch() {
+				try {
+					if (!torchEnabled) {
+						const stream = await navigator.mediaDevices.getUserMedia({
+							video: { facingMode: 'environment' },
+						})
+						torchTrack = stream.getVideoTracks()[0]
+
+						const capabilities = torchTrack.getCapabilities()
+						if (!capabilities.torch) {
+							alert('Torch not supported on this device.')
+							torchTrack.stop()
+							return
+						}
+
+						await torchTrack.applyConstraints({
+							advanced: [{ torch: true }],
+						})
+						torchEnabled = true
+					} else {
+						await stopTorch()
+					}
+				} catch (err) {
+					console.error('Torch Error: ', err)
+				}
+			}
+
+			async function stopTorch() {
+				if (torchTrack) {
+					try {
+						await torchTrack.applyConstraints({
+							advanced: [{ torch: false }],
+						})
+					} catch (e) {}
+					torchTrack.stop()
+					torchTrack = null
+				}
+				torchEnabled = false
+			}
+
+			UI_TORCH.addEventListener('pointerdown', toggleTorch)
+
+			window.addEventListener('beforeunload', () => {
+				if (torchTrack) torchTrack.stop()
+			})
+
+			let wakeLock = null
+
+			async function requestWakeLock() {
+				try {
+					if ('wakeLock' in navigator) {
+						wakeLock = await navigator.wakeLock.request('screen')
+						console.log('Wake Lock is active')
+
+						wakeLock.addEventListener('release', () => {
+							console.log('Wake Lock was released')
+						})
+					}
+				} catch (err) {
+					console.error(`${err.name}, ${err.message}`)
+				}
+			}
+
+			requestWakeLock()
+
+			document.addEventListener('visibilitychange', async () => {
+				if (document.visibilityState === 'visible') {
+					if (wakeLock !== null) {
+						await requestWakeLock()
+					}
+				} else {
+					await stopTorch()
+				}
+			})
+
+			if ('serviceWorker' in navigator) {
+				window.addEventListener('load', () => {
+					navigator.serviceWorker.register('work.js')
+				})
+			}
+		</script>
+	</body>
+</html>
